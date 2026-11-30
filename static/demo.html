@@ -67,6 +67,8 @@
   button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
   button:disabled { opacity: .55; cursor: progress; }
   .hint { color: var(--faint); font-size: 13px; }
+  .count { margin-top: 4px; font-size: 12.5px; color: var(--faint); text-align: right; }
+  .count.full { color: #e5484d; font-weight: 600; text-align: left; }
   .chat { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; margin: 0 0 14px;
     padding: 4px 2px 12px; border-bottom: 1px solid var(--border); }
   .chat[hidden] { display: none; }
@@ -159,7 +161,8 @@
   <div class="card composer">
     <div class="chat" id="chat" hidden aria-live="polite"></div>
     <label class="lbl" for="msg" id="msg-lbl">Lead message</label>
-    <textarea id="msg" maxlength="1000" placeholder="e.g. We need 40 seats by Friday, budget is approved. Can you send the contract?"></textarea>
+    <textarea id="msg" maxlength="1000" placeholder="e.g. We need 40 seats by Friday, budget is approved. Can you send the contract?" aria-describedby="count"></textarea>
+    <div class="count" id="count" aria-live="polite">0 / 1,000 characters · one customer message at a time</div>
     <div class="chips" id="chips">
       <button class="chip" data-text="Budget is approved for 40 seats. Please send the contract today, we want to start Monday.">🔥 Ready to buy</button>
       <button class="chip" data-text="We're comparing you with HubSpot for our 15-person sales team. How does your pricing work for annual billing?">⚖️ Comparing vendors</button>
@@ -280,10 +283,28 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const msg = $("msg"), go = $("go"), fast = $("fast"), banner = $("banner");
+  const MAX = Number(msg.getAttribute("maxlength")) || 1000;
+  let cutBy = 0;
+  function updateCount() {
+    const n = msg.value.length, c = $("count");
+    if (n < MAX) cutBy = 0;
+    c.classList.toggle("full", n >= MAX);
+    c.textContent = n < MAX
+      ? `${n.toLocaleString()} / ${MAX.toLocaleString()} characters · one customer message at a time`
+      : `Limit reached: ${MAX.toLocaleString()} characters. Anything longer is not sent` +
+        (cutBy ? ` (${cutBy.toLocaleString()} characters of your paste were cut off).` : ".") +
+        " Send one customer message at a time.";
+  }
+  msg.addEventListener("paste", (e) => {
+    const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+    const room = MAX - msg.value.length + (msg.selectionEnd - msg.selectionStart);
+    cutBy = Math.max(0, pasted.length - room);
+  });
+  msg.addEventListener("input", updateCount);
   let threadId = null;
 
   document.querySelectorAll(".chip").forEach((chip) =>
-    chip.addEventListener("click", () => { newConversation(); msg.value = chip.dataset.text; msg.focus(); }));
+    chip.addEventListener("click", () => { newConversation(); msg.value = chip.dataset.text; updateCount(); msg.focus(); }));
   const chat = $("chat");
   function newConversation() {
     threadId = null; chat.replaceChildren(); chat.hidden = true; $("newchat").hidden = true;
@@ -386,7 +407,7 @@
         threadId = data.thread_id;
         addBubble("me", text, data.llm.priority);
         addBubble("ai", data.llm.suggested_response);
-        msg.value = ""; $("msg-lbl").textContent = "Reply as the customer (the AI remembers this conversation)";
+        msg.value = ""; updateCount(); $("msg-lbl").textContent = "Reply as the customer (the AI remembers this conversation)";
         $("newchat").hidden = false;
         if (followUp && data.classifier) {
           showBanner("differ", "Follow-up: GPT sees the whole conversation; the fine-tuned model only sees this one message, so its guess can differ.");

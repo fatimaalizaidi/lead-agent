@@ -1,6 +1,6 @@
 # Lead Agent — Project Context guides
 
-User-facing notes copied from Cursor Project Context so Claude Desktop (and anyone cloning this repo) can study how the stack was built and operated.
+User-facing notes on how the stack was built and operated, for anyone cloning this repo.
 
 | Guide | Description |
 |-------|-------------|

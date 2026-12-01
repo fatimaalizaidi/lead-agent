@@ -11,7 +11,7 @@ An AI back end that triages inbound sales leads and answers them. A LangGraph su
 
 **Try it:** <https://lead-agent-fjxq.onrender.com/demo>: paste a lead and watch GPT-4o-mini + RAG and the fine-tuned classifier triage it side by side, no key needed ([docs/demo.md](docs/demo.md)).
 
-**Live API:** <https://lead-agent-fjxq.onrender.com/docs>. It runs on Render's free plan, so the first request after a quiet period takes about 30–50 s while it wakes up.
+**Live API:** <https://lead-agent-fjxq.onrender.com/docs>. It runs on Render's free plan, which sleeps after 15 minutes without traffic; a scheduled GitHub Action (`.github/workflows/keep-warm.yml`) pings `/health` every 10 minutes so visitors don't wait for a 30–50 s wake-up.
 
 **Live test, 84 labelled leads:** **97.6–98.8% accuracy over four runs, 100% of buying leads caught**, and 17% of leads answered by the fine-tuned classifier without calling OpenAI, for about one US cent. Every GPT reply is then graded by a calibrated LLM judge ([details](#results)).
 
